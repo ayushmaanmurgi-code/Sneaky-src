@@ -1,0 +1,212 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+local Rayfield = loadstring(game:HttpGet(
+    "https://sirius.menu/rayfield"
+))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "Ayush's Sneaky Hub",
+    LoadingTitle = "Ayush's Sneaky Hub",
+    LoadingSubtitle = "Main Interface",
+    ConfigurationSaving = {
+        Enabled = false
+    }
+})
+
+local AimTab = Window:CreateTab("Aim", 4483362458)
+local ESPTab = Window:CreateTab("ESP", 4483362458)
+local CombatTab = Window:CreateTab("Combat", 4483362458)
+
+-- SETTINGS
+
+local currentFOV = 70
+local espEnabled = false
+local showNames = true
+local showDistance = true
+local teamCheck = true
+
+local highlights = {}
+local labels = {}
+
+-- FOV
+
+AimTab:CreateSection("Camera Settings")
+
+AimTab:CreateSlider({
+    Name = "FOV Size",
+    Range = {40, 120},
+    Increment = 1,
+    CurrentValue = 70,
+    Flag = "CameraFOV",
+
+    Callback = function(value)
+        currentFOV = value
+        workspace.CurrentCamera.FieldOfView = value
+    end
+})
+
+AimTab:CreateButton({
+    Name = "Reset FOV",
+
+    Callback = function()
+        currentFOV = 70
+        workspace.CurrentCamera.FieldOfView = 70
+    end
+})
+
+-- ESP
+
+ESPTab:CreateSection("ESP Settings")
+
+local function clearESP(target)
+    if highlights[target] then
+        highlights[target]:Destroy()
+        highlights[target] = nil
+    end
+
+    if labels[target] then
+        labels[target]:Destroy()
+        labels[target] = nil
+    end
+end
+
+local function updateESP()
+    for _, target in ipairs(Players:GetPlayers()) do
+        if target ~= player then
+            local character = target.Character
+            local humanoid = character and
+                character:FindFirstChildOfClass("Humanoid")
+            local head = character and
+                character:FindFirstChild("Head")
+
+            local valid = espEnabled
+                and humanoid
+                and humanoid.Health > 0
+                and head
+                and not (teamCheck and target.Team == player.Team)
+
+            if valid then
+                if not highlights[target] then
+                    local highlight = Instance.new("Highlight")
+                    highlight.FillTransparency = 0.65
+                    highlight.OutlineTransparency = 0
+                    highlight.Parent = character
+                    highlights[target] = highlight
+                end
+
+                if not labels[target] then
+                    local gui = Instance.new("BillboardGui")
+                    gui.Size = UDim2.fromOffset(180, 40)
+                    gui.StudsOffset = Vector3.new(0, 3, 0)
+                    gui.AlwaysOnTop = true
+                    gui.Parent = head
+
+                    local text = Instance.new("TextLabel")
+                    text.Size = UDim2.fromScale(1, 1)
+                    text.BackgroundTransparency = 1
+                    text.TextColor3 = Color3.new(1, 1, 1)
+                    text.TextStrokeTransparency = 0
+                    text.TextScaled = true
+                    text.Parent = gui
+
+                    labels[target] = gui
+                end
+
+                local text = labels[target]:FindFirstChildOfClass("TextLabel")
+                if text then
+                    local distance = math.floor(
+                        (workspace.CurrentCamera.CFrame.Position -
+                        head.Position).Magnitude
+                    )
+
+                    local name = showNames and target.Name or ""
+                    local dist = showDistance and
+                        (" [" .. distance .. " studs]") or ""
+
+                    text.Text = name .. dist
+                end
+            else
+                clearESP(target)
+            end
+        end
+    end
+end
+
+ESPTab:CreateToggle({
+    Name = "Enable ESP",
+    CurrentValue = false,
+    Flag = "ESP",
+
+    Callback = function(value)
+        espEnabled = value
+        if not value then
+            for target in pairs(highlights) do
+                clearESP(target)
+            end
+        end
+    end
+})
+
+ESPTab:CreateToggle({
+    Name = "Player Names",
+    CurrentValue = true,
+    Flag = "ESPNames",
+
+    Callback = function(value)
+        showNames = value
+    end
+})
+
+ESPTab:CreateToggle({
+    Name = "Distance",
+    CurrentValue = true,
+    Flag = "ESPDistance",
+
+    Callback = function(value)
+        showDistance = value
+    end
+})
+
+ESPTab:CreateToggle({
+    Name = "Team Check",
+    CurrentValue = true,
+    Flag = "ESPTeamCheck",
+
+    Callback = function(value)
+        teamCheck = value
+    end
+})
+
+-- COMBAT
+
+CombatTab:CreateSection("Combat Settings")
+
+CombatTab:CreateParagraph({
+    Title = "Aim System",
+    Content = "Use your game's authorized targeting and hit-validation system for combat mechanics. Hidden silent-aim redirection is not included."
+})
+
+-- UPDATE LOOP
+
+local connection = RunService.RenderStepped:Connect(function()
+    updateESP()
+
+    local camera = workspace.CurrentCamera
+    if camera and camera.FieldOfView ~= currentFOV then
+        camera.FieldOfView = currentFOV
+    end
+end)
+
+-- CLEANUP
+
+Players.PlayerRemoving:Connect(function(target)
+    clearESP(target)
+end)
+
+player.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    workspace.CurrentCamera.FieldOfView = currentFOV
+end)
