@@ -1,0 +1,55 @@
+local Rayfield = loadstring(game:HttpGet(
+    "https://sirius.menu/rayfield"
+))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "Ayush's Sneaky Hub",
+    LoadingTitle = "Ayush's Sneaky Hub",
+    LoadingSubtitle = "Sneaky Settings",
+    ConfigurationSaving = {
+        Enabled = false
+    }
+})
+
+local Tab = Window:CreateTab("Aim", 4483362458)
+
+Tab:CreateSection("FOV Settings")
+
+local camera = workspace.CurrentCamera
+local currentFOV = 70
+
+Tab:CreateSlider({
+    Name = "Camera FOV",
+    Range = {40, 120},
+    Increment = 1,
+    Suffix = " FOV",
+    CurrentValue = 70,
+    Flag = "CameraFOV",
+
+    Callback = function(Value)
+        currentFOV = Value
+        camera = workspace.CurrentCamera
+        camera.FieldOfView = Value
+    end,
+})
+
+Tab:CreateButton({
+    Name = "Reset FOV",
+    Callback = function()
+        currentFOV = 70
+        camera = workspace.CurrentCamera
+        camera.FieldOfView = 70
+
+        Rayfield:Notify({
+            Title = "FOV Reset",
+            Content = "FOV set to 70",
+            Duration = 3
+        })
+    end,
+})
+
+game:GetService("Players").LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    camera = workspace.CurrentCamera
+    camera.FieldOfView = currentFOV
+end)
